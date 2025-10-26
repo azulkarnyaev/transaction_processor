@@ -1,7 +1,7 @@
 mod ledger;
 mod parser;
 
-use std::env;
+use std::{env, fs::File};
 
 use crate::{
     ledger::Ledger,
@@ -17,7 +17,8 @@ fn main() -> Result<()> {
     }
     let input_file = &args[1];
     let mut ledger: Ledger = Default::default();
-    let transactions = parse_csv_file(input_file)?;
+    let file = File::open(input_file)?;
+    let transactions = parse_csv_file(file)?;
     let transactions_len = transactions.len();
     match ledger.process_transactions(transactions.into_iter()) {
         Ok(()) => {

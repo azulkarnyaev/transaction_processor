@@ -1,4 +1,4 @@
-use std::fs::File;
+use std::io;
 
 use anyhow::{bail, Context, Result};
 use rust_decimal::Decimal;
@@ -12,7 +12,23 @@ struct CsvTransaction {
     transaction_type: String,
     client: u16,
     tx: u32,
+    #[serde(deserialize_with = "deserialize_amount")]
     amount: Option<Decimal>,
+}
+
+fn deserialize_amount<'de, D>(deserializer: D) -> Result<Option<Decimal>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let amount_str: Option<String> = Option::deserialize(deserializer)?;
+
+    match amount_str {
+        Some(s) if !s.is_empty() => {
+            let amount = s.parse::<Decimal>().map_err(serde::de::Error::custom)?;
+            Ok(Some(amount.round_dp(4)))
+        }
+        _ => Ok(None),
+    }
 }
 
 #[derive(Debug, Deserialize, serde::Serialize)]
@@ -36,11 +52,10 @@ impl Into<CsvAccount> for Account {
     }
 }
 
-pub fn parse_csv_file(file_path: &str) -> Result<Vec<Transaction>> {
-    let file = File::open(file_path)?;
+pub fn parse_csv_file(reader: impl io::Read) -> Result<Vec<Transaction>> {
     let mut reader = csv::ReaderBuilder::new()
         .trim(csv::Trim::All)
-        .from_reader(file);
+        .from_reader(reader);
     let mut transactions = Vec::new();
 
     for result in reader.deserialize() {
@@ -52,21 +67,18 @@ pub fn parse_csv_file(file_path: &str) -> Result<Vec<Transaction>> {
     Ok(transactions)
 }
 
-pub fn to_csv_string(
-    accounts: Vec<Account>,
-) -> Result<String> {
-    let mut wtr = csv::WriterBuilder::new()
-        .from_writer(vec![]);
-    
+pub fn to_csv_string(accounts: Vec<Account>) -> Result<String> {
+    let mut wtr = csv::WriterBuilder::new().from_writer(vec![]);
+
     // Convert Account to CsvAccount and serialize
     for account in accounts {
         let csv_account: CsvAccount = account.into();
         wtr.serialize(csv_account)?;
     }
-    
+
     let data = wtr.into_inner()?;
     let csv_string = String::from_utf8(data)?;
-    
+
     Ok(csv_string)
 }
 
@@ -111,6 +123,7 @@ fn csv_to_transaction(csv_tx: &CsvTransaction) -> Result<Transaction> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rust_decimal::dec;
     use rust_decimal::Decimal;
 
     #[test]
@@ -134,7 +147,40 @@ mod tests {
 
         let csv_string = to_csv_string(accounts).unwrap();
         let expected = "client,available,held,total,locked\n1,100,50,150,false\n2,200,0,200,true\n";
-        
+
         assert_eq!(csv_string, expected);
+    }
+
+    #[test]
+    fn test_parse_csv_deposit() {
+        let content = r#"
+        type,client,tx,amount
+        deposit,1,1,100"#;
+        let transactions = parse_csv_file(content.as_bytes()).unwrap();
+        assert_eq!(transactions.len(), 1);
+        assert_eq!(
+            transactions[0],
+            Transaction::Deposit {
+                id: 1,
+                client_id: 1,
+                amount: Decimal::from(100),
+            }
+        );
+    }
+
+    #[test]
+    fn test_parse_csv_5_digits() {
+        let content = r#"
+        type,client,tx,amount
+        deposit,1,1,1.12345"#;
+        let transactions = parse_csv_file(content.as_bytes()).unwrap();
+        assert_eq!(
+            transactions[0],
+            Transaction::Deposit {
+                id: 1,
+                client_id: 1,
+                amount: dec!(1.1234),
+            }
+        );
     }
 }

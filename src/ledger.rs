@@ -12,7 +12,7 @@ pub struct Account {
     pub locked: bool,
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub enum Transaction {
     Deposit {
         id: u32,
