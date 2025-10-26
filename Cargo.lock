@@ -198,16 +198,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "kraken_transactions"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "csv",
- "rust_decimal",
- "serde",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.177"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -524,6 +514,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c0cbe268d35bdb4bb5a56a2de88d0ad0eb70af5384a99d648cd4b3d04039800e"
 dependencies = [
  "winnow",
+]
+
+[[package]]
+name = "transaction_processor"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "csv",
+ "rust_decimal",
+ "serde",
 ]
 
 [[package]]
