@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use anyhow::{bail, Ok, Result};
+use anyhow::{bail, Result};
 use rust_decimal::Decimal;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -123,12 +123,19 @@ impl Ledger {
 
     pub fn process_transactions(
         &mut self,
-        transactions: impl Iterator<Item = Transaction>,
+        transactions: impl Iterator<Item = Result<Transaction>>,
     ) -> Result<()> {
-        for transaction in transactions {
-            let tx_result = self.process_transaction(&transaction);
-            if let Err(e) = tx_result {
-                eprintln!("Error processing transaction:\n{:#}", e);
+        for transaction_result in transactions {
+            match transaction_result {
+                Ok(transaction) => {
+                    let tx_result = self.process_transaction(&transaction);
+                    if let Err(e) = tx_result {
+                        eprintln!("Error processing transaction:\n{:#}", e);
+                    }
+                }
+                Err(e) => {
+                    eprintln!("Error parsing transaction:\n{:#}", e);
+                }
             }
         }
         Ok(())
@@ -247,9 +254,9 @@ impl Ledger {
             let (stored_client_id, amount) = match transaction {
                 Transaction::Deposit {
                     amount, client_id, ..
-                } => Ok((client_id, amount.clone())),
+                } => (client_id, amount.clone()),
                 _ => bail!("Only deposit transactions can be charged back"),
-            }?;
+            };
             if *stored_client_id != client_id {
                 bail!(
                     "Disputed transaction {} is not owned by client {}",

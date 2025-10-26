@@ -18,11 +18,10 @@ fn main() -> Result<()> {
     let input_file = &args[1];
     let mut ledger: Ledger = Default::default();
     let file = File::open(input_file)?;
-    let transactions = parse_csv_file(file)?;
-    let transactions_len = transactions.len();
-    match ledger.process_transactions(transactions.into_iter()) {
+    let transactions = parse_csv_file(file);
+    match ledger.process_transactions(transactions) {
         Ok(()) => {
-            dbg!("Successfully parsed {} transactions:", transactions_len);
+            println!("Successfully parsed transactions");
         }
         Err(e) => {
             eprintln!("Error processing transactions: {}", e);

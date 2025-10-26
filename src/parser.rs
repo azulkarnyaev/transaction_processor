@@ -52,19 +52,17 @@ impl Into<CsvAccount> for Account {
     }
 }
 
-pub fn parse_csv_file(reader: impl io::Read) -> Result<Vec<Transaction>> {
-    let mut reader = csv::ReaderBuilder::new()
+pub fn parse_csv_file<R: io::Read>(reader: R) -> impl Iterator<Item = Result<Transaction>> {
+    let csv_reader = csv::ReaderBuilder::new()
         .trim(csv::Trim::All)
         .from_reader(reader);
-    let mut transactions = Vec::new();
 
-    for result in reader.deserialize() {
-        let csv_transaction: CsvTransaction = result?;
-        let transaction = csv_to_transaction(&csv_transaction)?;
-        transactions.push(transaction);
-    }
-
-    Ok(transactions)
+    csv_reader
+        .into_deserialize::<CsvTransaction>()
+        .map(|result| match result {
+            Ok(csv_tx) => csv_to_transaction(&csv_tx),
+            Err(e) => Err(anyhow::anyhow!("Error parsing CSV: {}", e)),
+        })
 }
 
 pub fn to_csv_string(accounts: Vec<Account>) -> Result<String> {
@@ -156,16 +154,17 @@ mod tests {
         let content = r#"
         type,client,tx,amount
         deposit,1,1,100"#;
-        let transactions = parse_csv_file(content.as_bytes()).unwrap();
-        assert_eq!(transactions.len(), 1);
+        let mut transactions = parse_csv_file(content.as_bytes());
+        let transaction = transactions.next().unwrap().unwrap();
         assert_eq!(
-            transactions[0],
+            transaction,
             Transaction::Deposit {
                 id: 1,
                 client_id: 1,
                 amount: Decimal::from(100),
             }
         );
+        assert!(transactions.next().is_none());
     }
 
     #[test]
@@ -173,14 +172,16 @@ mod tests {
         let content = r#"
         type,client,tx,amount
         deposit,1,1,1.12345"#;
-        let transactions = parse_csv_file(content.as_bytes()).unwrap();
+        let mut transactions = parse_csv_file(content.as_bytes());
+        let transaction = transactions.next().unwrap().unwrap();
         assert_eq!(
-            transactions[0],
+            transaction,
             Transaction::Deposit {
                 id: 1,
                 client_id: 1,
                 amount: dec!(1.1234),
             }
         );
+        assert!(transactions.next().is_none());
     }
 }
