@@ -21,7 +21,7 @@ fn main() -> Result<()> {
     let transactions = parse_csv_file(file);
     match ledger.process_transactions(transactions) {
         Ok(()) => {
-            println!("Successfully parsed transactions");
+            dbg!("Successfully parsed transactions");
         }
         Err(e) => {
             eprintln!("Error processing transactions: {}", e);
