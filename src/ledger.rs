@@ -189,7 +189,7 @@ impl Ledger {
 
     fn dispute(&mut self, id: u32, client_id: u16) -> Result<()> {
         if self.disputes.contains(&id) {
-            println!("Transaction {} is already disputed", id);
+            dbg!("Transaction {} is already disputed", id);
             return Ok(());
         }
         let amount = self.check_processed_transaction(client_id, id)?;
@@ -208,7 +208,7 @@ impl Ledger {
 
     fn resolve(&mut self, id: u32, client_id: u16) -> Result<()> {
         if !self.disputes.contains(&id) {
-            println!("Transaction {} is not disputed", id);
+            dbg!("Transaction {} is not disputed", id);
             return Ok(());
         }
         let amount = self.check_processed_transaction(client_id, id)?;
@@ -226,7 +226,7 @@ impl Ledger {
 
     fn chargeback(&mut self, id: u32, client_id: u16) -> Result<()> {
         if !self.disputes.contains(&id) {
-            println!("Transaction {} is not disputed", id);
+            dbg!("Transaction {} is not disputed", id);
             return Ok(());
         }
         let amount = self.check_processed_transaction(client_id, id)?;

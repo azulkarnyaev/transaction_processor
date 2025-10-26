@@ -22,7 +22,7 @@ fn main() -> Result<()> {
     let transactions_len = transactions.len();
     match ledger.process_transactions(transactions.into_iter()) {
         Ok(()) => {
-            println!("Successfully parsed {} transactions:", transactions_len);
+            dbg!("Successfully parsed {} transactions:", transactions_len);
         }
         Err(e) => {
             eprintln!("Error processing transactions: {}", e);
